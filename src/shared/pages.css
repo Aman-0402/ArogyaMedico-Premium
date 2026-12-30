@@ -29,7 +29,7 @@
 .sp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; margin-block: var(--gap); }
 .sp-grid { list-style: none; margin: var(--gap) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--gap); }
 @media (max-width: 52rem) { .sp-two { grid-template-columns: 1fr; } }
-.sp-ico { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: var(--accent-l); color: var(--accent); margin-bottom: 0.7rem; }
+.sp-ico { display: inline-grid; place-items: center; color: var(--accent); margin-bottom: 0.5rem; } .sp-ico svg { width: 1.9rem; height: 1.9rem; stroke-width: 2.2; }
 .sp-meta { display: flex; gap: 0.8rem; align-items: baseline; margin: 0 0 0.4rem; } .sp-meta b { font-size: 1.25rem; } .sp-meta span { color: var(--muted); }
 
 .sp-steps { counter-reset: step; list-style: none; margin: var(--gap) 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--gap); }
@@ -46,7 +46,7 @@
 
 .sp-result { display: flex; gap: 0.7rem; align-items: flex-start; margin-top: 1rem; padding: 0.9rem 1rem; border-radius: calc(var(--r) * 0.7); background: var(--accent-l); } .sp-result p { margin: 0; } .sp-result.no { background: color-mix(in srgb, var(--warn, #b25b00) 16%, transparent); }
 .sp-big { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); font-weight: 800; margin: 0 0 0.6rem; line-height: 1.1; }
-.sp-bar { position: relative; height: 0.9rem; border-radius: 999px; background: var(--line); overflow: hidden; } .sp-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; } .sp-bar b { position: absolute; right: 0; top: 0; bottom: 0; width: 0.5rem; background: var(--bad, #b3261e); }
+.sp-bar { position: relative; height: 0.9rem; border-radius: 3px; background: var(--line); overflow: hidden; } .sp-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; } .sp-bar b { position: absolute; right: 0; top: 0; bottom: 0; width: 0.5rem; background: var(--bad, #b3261e); }
 .sp-bar-key { margin: 0.3rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
 .sp-form { display: grid; gap: 0.8rem; } .sp-form h2 { margin: 0; } .sp-form textarea { width: 100%; font: inherit; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line); border-radius: calc(var(--r) * 0.6); background: var(--surface); color: var(--ink); } .sp-form .err { color: var(--bad, #b3261e); margin: 0; font-weight: 600; }
 .sp-search { max-width: 34rem; margin-bottom: 1rem; }

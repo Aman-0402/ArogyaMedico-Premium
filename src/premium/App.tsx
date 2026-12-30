@@ -25,7 +25,7 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import Dashboard from "./Dashboard";
 import { cartStore, MyAccount, Order, Track, type Line } from "./shop";
-import { Avatar, QrCode, use3D, useNow, useRoute } from "../shared/ui";
+import { Avatar, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
 type Item = (typeof STOCK)[number];
@@ -46,6 +46,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to the main part</a>
+      <Splash id="premium" name={SHOP.name} tag={SHOP.tagline} />
       <Ribbon id="premium" />
       <header className="head">
         <div className="wrap head-in">
@@ -121,7 +122,7 @@ function Home({ now, updated }: { now: Date; updated: string }) {
         </div>
       </section>
       <section className="wrap pad">
-        <h2>Open now</h2>
+        <h2>Our three branches</h2>
         <ul className="bcards">
           {BRANCHES.map((b) => { const st = openStatus(HOURS[b.id], now); return (
             <li key={b.id}><h3>{b.name}</h3><p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p><p>{b.note}</p><a href="#/branches">Address and contact</a></li>
