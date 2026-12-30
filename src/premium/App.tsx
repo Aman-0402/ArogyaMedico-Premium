@@ -25,7 +25,7 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import Dashboard from "./Dashboard";
 import { cartStore, MyAccount, Order, Track, type Line } from "./shop";
-import { Avatar, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
+import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
 type Item = (typeof STOCK)[number];
@@ -89,7 +89,7 @@ export default function App() {
         <div className="wrap">
           <SiteMap nav={NAV.premium} pages={SITEMAP.premium} />
           <p><b>{SHOP.name}</b>, three branches in Lucknow. Every branch has its own drug licence and registered pharmacist, listed on <a href="#/rules">Licences and rules</a>. Stock list updated {updated}.</p>
-          <p>This is a sample website. The shops, people, numbers and prices are made up. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
+          <p>This is a sample website. The shops, people, numbers and prices are made up, and the photos are stock images. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
         </div>
       </footer>
     </>
@@ -125,7 +125,7 @@ function Home({ now, updated }: { now: Date; updated: string }) {
         <h2>Our three branches</h2>
         <ul className="bcards">
           {BRANCHES.map((b) => { const st = openStatus(HOURS[b.id], now); return (
-            <li key={b.id}><h3>{b.name}</h3><p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p><p>{b.note}</p><a href="#/branches">Address and contact</a></li>
+            <li key={b.id}><Photo name={`branch-${b.id}`} alt={`The ${b.name} branch, a stock photo of a pharmacy`} w={900} h={600} className="bphoto" /><h3>{b.name}</h3><p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p><p>{b.note}</p><a href="#/branches">Address and contact</a></li>
           ); })}
         </ul>
       </section>
@@ -216,6 +216,7 @@ function Branches({ now }: { now: Date }) {
       <ul className="bcards wide">
         {BRANCHES.map((b) => { const st = openStatus(HOURS[b.id], now); return (
           <li key={b.id} id={b.id}>
+            <Photo name={`branch-${b.id}`} alt={`The ${b.name} branch, a stock photo of a pharmacy`} w={900} h={600} className="bphoto" />
             <h2>{b.name}</h2>
             <p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p>
             <p><MapPin size={16} aria-hidden /> {b.address}</p>

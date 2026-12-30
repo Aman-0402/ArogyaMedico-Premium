@@ -90,3 +90,5 @@ td.low { color: var(--amber); font-weight: 700; } .gdash .dcard { margin-bottom:
 .gdash table { min-width: 36rem; }
 
 .pg-ribbon { background: #1a0d2c; }
+.bcards li { overflow: hidden; } .bcards .bphoto { aspect-ratio: 3 / 2; margin: -1.4rem -1.4rem 1rem; width: calc(100% + 2.8rem); max-width: none; border-bottom: 5px solid #ffcf4d; }
+.avatar-ph { border: 2px solid #ffcf4d; }

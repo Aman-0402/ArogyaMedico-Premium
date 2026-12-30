@@ -59,6 +59,7 @@ The state drug regulator (FSDA) directs every retail pharmacy to run a public we
 ## Progress
 
 - 2026-12-30: this plan moved into its own repository, with its own address, workflow and docs. Plan sizes: Starter 5 pages, Basic 12, Business 19 and a dashboard, Premium 23 and a group dashboard. Lighthouse on the built site: accessibility and best practices 100, layout shift 0.
+- 2026-12-31: one stock photo on each branch card (Home and Branches, `.bphoto`, `branch-<id>.webp`) and a pharmacist portrait for the licence spots and footer (`Avatar` in `src/shared/ui.tsx` now draws `public/photos/pharmacist.webp`). Photos are Pexels stand-ins credited in `PHOTOS.md`; keep brand names and logos out of frame (the first Aliganj photo showed a store badge and was swapped) and keep the footer line that says they are stock images.
 
 ## Copyright header
 
