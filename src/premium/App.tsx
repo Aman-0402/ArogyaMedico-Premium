@@ -24,7 +24,7 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import { cartStore, type Line } from "./cart";
 import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useHeaderHide, useSheet } from "../shared/phone";
-import { PageFlow, useWarm } from "../shared/pageflow";
+import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
@@ -65,6 +65,7 @@ export default function App() {
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const count = cart.reduce((n, l) => n + l.qty, 0);
   useWarm(loadLater);
+  useCurtain(CHOOSER_URL);
   if (page === "dashboard") return <PageFlow k="dashboard"><Dashboard /></PageFlow>;
   return (
     <>
