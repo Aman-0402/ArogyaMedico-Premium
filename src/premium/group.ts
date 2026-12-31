@@ -27,10 +27,10 @@ export type GOrder = { id: string; at: string; branch: string; name: string; are
 export type Move = { text: string; at: string };
 export type Group = { orders: GOrder[]; stock: Record<string, Record<number, number>>; moves: Move[]; updated: Record<string, string> };
 
-const KEY = "arogya-premium-group-v1";
+const KEY = "arogya-premium-group-v2";
 /** The medicines the transfer board watches. */
 export const WATCHED: Item[] = STOCK.filter((i: Item) => i.stock !== "out" && i.sched === "otc").slice(0, 8);
-const NAMES = ["Ravi Kumar", "Meena Devi", "Imran Khan", "Sunita Verma", "Arjun Mehta", "Farida Begum", "Rakesh Tiwari", "Pooja Singh"];
+const NAMES = ["Ravi Kumar", "Meena Devi", "Imran Khan", "Sunita Verma", "Arjun Mehta", "Farida Begum", "Rakesh Tiwari", "Pooja Singh", "Harish Chandra", "Neha Gupta", "Kavita Nair"];
 const AREAS: Record<string, string[]> = { aliganj: ["Aliganj", "Mahanagar", "Jankipuram"], gomti: ["Gomti Nagar", "Vibhuti Khand", "Nishatganj"], indira: ["Indira Nagar", "Chinhat", "Faizullaganj"] };
 
 export function seed(now = new Date()): Group {
@@ -44,10 +44,13 @@ export function seed(now = new Date()): Group {
   // Make sure there is something worth moving: one branch short, another well stocked.
   stock.indira[WATCHED[0].id] = 4; stock.gomti[WATCHED[0].id] = 58;
   stock.aliganj[WATCHED[3].id] = 6; stock.indira[WATCHED[3].id] = 52;
-  const orders: GOrder[] = Array.from({ length: 9 }, (_, n) => {
+  // 26 orders over three days, newest first: the freshest are still new or being packed, the oldest are delivered.
+  const orders: GOrder[] = Array.from({ length: 26 }, (_, n) => {
     const b = BRANCHES[n % 3].id;
-    const picks = WATCHED.slice(n % 5, (n % 5) + 2);
-    return { id: `AM-${1043 - n}`, at: new Date(now.getTime() - n * 41 * 60000).toISOString(), branch: b, name: NAMES[n % NAMES.length], area: AREAS[b][n % 3], items: picks.map((p) => `${p.brand} x ${1 + (n % 2)}`).join(", "), total: picks.reduce((s, p) => s + p.mrp * (1 + (n % 2)), 0), status: (["new", "new", "packed", "out", "delivered", "delivered", "delivered", "delivered", "delivered"] as Status[])[n] };
+    const picks = WATCHED.slice(n % 5, (n % 5) + 1 + (n % 3 === 0 ? 1 : 0));
+    const minutes = n < 8 ? 12 + n * 38 : 300 + (n - 8) * 150;
+    const status: Status = n < 3 ? "new" : n < 6 ? "packed" : n < 9 ? "out" : "delivered";
+    return { id: `AM-${1043 - n}`, at: new Date(now.getTime() - minutes * 60000).toISOString(), branch: b, name: NAMES[(n * 3) % NAMES.length], area: AREAS[b][(n + (n >> 2)) % 3], items: picks.map((p) => `${p.brand} x ${1 + (n % 3)}`).join(", "), total: picks.reduce((t, p) => t + p.mrp * (1 + (n % 3)), 0), status };
   });
   const updated = Object.fromEntries(BRANCHES.map((b) => [b.id, addDays(today, -BRANCH_SIZE[b.id].lastUpdate)]));
   return { orders, stock, moves: [], updated };

@@ -68,3 +68,11 @@ export function topSellers(brands: string[], take: number, salt = 5, now = new D
 export const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 export const pct = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : 0);
 export const lakh = (n: number) => (n >= 100000 ? `₹${(n / 100000).toFixed(2)} lakh` : `₹${n.toLocaleString("en-IN")}`);
+
+/** Orders by the hour for one day, 9 am to 9 pm, shaped like a shop's day: a morning rush, a quiet afternoon and an evening peak. */
+export function hourly(salt: number, total: number, now = new Date()) {
+  const r = rng(seedOf(istParts(now).iso, salt));
+  const w = [0.5, 0.9, 1, 0.85, 0.6, 0.45, 0.4, 0.5, 0.7, 0.95, 1, 0.8, 0.45].map((s) => s * (0.8 + r() * 0.4));
+  const k = total / sum(w);
+  return w.map((x, i) => { const h = i + 9; return { label: `${h > 12 ? h - 12 : h}${h >= 12 ? "p" : "a"}`, value: Math.round(x * k) }; });
+}

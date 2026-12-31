@@ -18,17 +18,25 @@
 import { AlertTriangle, ArrowLeft, ArrowRightLeft, Building2, CalendarCheck, CheckCircle2, ClipboardList, Download, FileBarChart, FileText, HelpCircle, LayoutDashboard, MessageCircle, Package, RotateCcw, ShieldCheck, Smartphone, Sparkles, Truck } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useEffect } from "react";
 import { BRANCHES, STOCK } from "../shared/data.js";
-import { Donut, HBars, Kpi, Lines } from "../shared/dash/charts";
-import { addDays, dayLabel, lakh, rng, salesSeries, sum, weekday } from "../shared/dash/fake";
+import { Columns, Donut, HBars, Kpi, Lines, Meter, Seg } from "../shared/dash/charts";
+import { dayLabel, hourly, lakh, pct, rng, salesSeries, sum, topSellers } from "../shared/dash/fake";
 import { Flow, PhoneFrame } from "../shared/dash/PhoneFrame";
+import { DashNav, pageStep, ShowMore, type DashTab } from "../shared/dash/shell";
 import "../shared/dash/dash.css";
 import { alternatives, istParts, longDate, rupees, stockFreshness, whatsappUrl } from "../shared/logic.js";
 import { use3D, useNow, useRoute } from "../shared/ui";
 import { BRANCH_SIZE, LEGAL } from "./branches";
 import { change, newOrder, resetGroup, suggestions, useGroup, WATCHED, type GOrder, type Status } from "./group";
+import { kindShare } from "./sample";
 
 const Bars3D = lazy(() => import("./Bars3D"));
-const TABS = [["", "Overview", LayoutDashboard], ["branches", "Branches and stock", Building2], ["orders", "Orders", ClipboardList], ["reports", "Reports", FileBarChart], ["how", "How it works", HelpCircle]] as const;
+const NAV: DashTab[] = [
+  { to: "", label: "Overview", Icon: LayoutDashboard },
+  { to: "branches", label: "Branches and stock", short: "Branches", Icon: Building2 },
+  { to: "orders", label: "Orders", Icon: ClipboardList },
+  { to: "reports", label: "Reports", Icon: FileBarChart },
+  { to: "how", label: "How it works", Icon: HelpCircle },
+];
 const SERIES = ["s1", "s2", "s3"] as const;
 const NAME = Object.fromEntries(BRANCHES.map((b) => [b.id, b.name])) as Record<string, string>;
 const STATUS_LABEL: Record<Status, string> = { new: "New", packed: "Packed", out: "Out for delivery", delivered: "Delivered" };
@@ -36,21 +44,20 @@ const STATUS_LABEL: Record<Status, string> = { new: "New", packed: "Packed", out
 export default function Dashboard() {
   const route = useRoute();
   const sub = route.split("/")[1] ?? "";
-  const tab = TABS.some((t) => t[0] === sub) ? sub : "";
+  const tab = NAV.some((t) => t.to === sub) ? sub : "";
   const now = useNow(60000);
+  const waiting = useGroup().orders.filter((o) => o.status === "new").length;
   return (
     <div className="gdash dash">
-      <header className="gd-head">
-        <a href="#/" className="gd-back"><ArrowLeft size={18} aria-hidden />Back to the shop site</a>
+      <header className="dhead gd-head">
+        <a href="#/" className="dback gd-back"><ArrowLeft size={18} aria-hidden /><span className="dl">Back to the shop site</span></a>
         <h1>Group dashboard</h1>
-        <button className="btn small" onClick={() => confirm("Put back the sample data? Your changes in this browser will be lost.") && resetGroup()}><RotateCcw size={16} aria-hidden />Reset demo data</button>
+        <button className="btn small" title="Reset demo data" onClick={() => confirm("Put back the sample data? Your changes in this browser will be lost.") && resetGroup()}><RotateCcw size={16} aria-hidden /><span className="dl">Reset demo data</span></button>
       </header>
       <p className="gd-banner" role="note">Sample data for a sample group. A real group signs in with an owner or branch-manager login, and the numbers come from its own shops.</p>
-      <div className="gd-body">
-        <nav aria-label="Dashboard sections" className="gd-nav">
-          {TABS.map(([id, label, Icon]) => <a key={id} href={`#/dashboard${id ? `/${id}` : ""}`} aria-current={tab === id ? "page" : undefined}><Icon size={18} aria-hidden />{label}</a>)}
-        </nav>
-        <main id="main" className="gd-main" aria-live="polite">
+      <div className="dbody gd-body">
+        <DashNav tabs={NAV.map((t) => (t.to === "orders" ? { ...t, badge: waiting } : t))} cur={tab} base="dashboard" pin={5} />
+        <main id="main" className="dmain gd-main" aria-live="polite">
           {tab === "" && <Overview now={now} />}
           {tab === "branches" && <BranchesTab now={now} />}
           {tab === "orders" && <OrdersTab />}
@@ -64,24 +71,47 @@ export default function Dashboard() {
 
 function useSeries(now: Date) {
   const iso = istParts(now).iso;
-  return useMemo(() => BRANCHES.map((b) => salesSeries(14, BRANCH_SIZE[b.id].seed, BRANCH_SIZE[b.id].base, now)), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => BRANCHES.map((b) => salesSeries(31, BRANCH_SIZE[b.id].seed, BRANCH_SIZE[b.id].base, now)), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+type Range = "7" | "14" | "30";
+const sale = (d: { counter: number; whatsapp: number }) => d.counter + d.whatsapp;
+type Need = { tone: "good" | "warn" | "bad"; Icon: typeof AlertTriangle; title: string; sub: string; href: string; go: string };
 
 function Overview({ now }: { now: Date }) {
   const g = useGroup();
   const series = useSeries(now);
   const [focus, setFocus] = useState<string | null>(null);
+  const [range, setRange] = useState<Range>("14");
   const wide = use3D();
-  const today = series.map((s) => s[13].counter + s[13].whatsapp);
-  const yday = series.map((s) => s[12].counter + s[12].whatsapp);
-  const live = BRANCHES.map((b) => sum(g.orders.filter((o) => o.branch === b.id && istParts(new Date(o.at)).iso === istParts(now).iso).map((o) => o.total)));
+  const T = series[0].length - 1;
+  const iso = istParts(now).iso;
+  const today = series.map((s) => sale(s[T]));
+  const live = BRANCHES.map((b) => sum(g.orders.filter((o) => o.branch === b.id && istParts(new Date(o.at)).iso === iso).map((o) => o.total)));
   const todayAll = today.map((t, i) => t + live[i]);
+  const groupDay = (i: number) => sum(series.map((s) => sale(s[i])));
+  const groupToday = sum(todayAll), groupYday = groupDay(T - 1);
+  const dim = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate();
+  const month = sum(series.map((s) => sum(s.filter((d) => d.date.slice(0, 7) === iso.slice(0, 7)).map(sale))));
+  const monthGoal = Math.round((sum(BRANCHES.map((b) => BRANCH_SIZE[b.id].base)) * dim * 1.03) / 1000) * 1000;
   const waiting = g.orders.filter((o) => o.status === "new").length;
-  const late = BRANCHES.filter((b) => stockFreshness(g.updated[b.id], now).level === "late").length;
+  const lateList = BRANCHES.filter((b) => stockFreshness(g.updated[b.id], now).level === "late");
+  const late = lateList.length;
   const sug = suggestions(g).length;
-  const labels = series[0].map((d) => dayLabel(d.date));
+  const n = Number(range);
+  const labels = series[0].slice(-n).map((d) => dayLabel(d.date));
   const saving = useMemo(() => (STOCK as typeof WATCHED).flatMap((i) => { const a = alternatives(i, STOCK as typeof WATCHED)[0]; return a && a.mrp < i.mrp ? [{ label: i.brand, value: Math.round((i.mrp - a.mrp) * 10) / 10, note: `or ${a.brand}` }] : []; }).sort((x, y) => y.value - x.value).slice(0, 6), []);
+  const kinds = useMemo(() => kindShare(now), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hours = useMemo(() => hourly(17, 210, now), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sellers = useMemo(() => topSellers((STOCK as typeof WATCHED).map((i) => i.brand), 6, 8, now), [iso]); // eslint-disable-line react-hooks/exhaustive-deps
   const byStatus = (s: Status) => g.orders.filter((o) => o.status === s).length;
+  const needs: Need[] = [
+    ...(waiting ? [{ tone: "warn", Icon: ClipboardList, title: `${waiting} order${waiting === 1 ? "" : "s"} waiting`, sub: "Across all branches. Open them first.", href: "#/dashboard/orders", go: "Open orders" } as Need] : []),
+    ...(late ? [{ tone: "bad", Icon: AlertTriangle, title: `${late} branch${late === 1 ? " is" : "es are"} late with the stock update`, sub: lateList.map((b) => b.name).join(", "), href: "#/dashboard/branches", go: "See branches" } as Need] : []),
+    ...(sug ? [{ tone: "warn", Icon: ArrowRightLeft, title: `${sug} stock move${sug === 1 ? "" : "s"} worth making`, sub: "One branch is nearly out, another has plenty", href: "#/dashboard/branches", go: "Move stock" } as Need] : []),
+    { tone: "good", Icon: ShieldCheck, title: "Licences and pharmacists in order", sub: "Each branch has its own licence and registered pharmacist", href: "#/dashboard/branches", go: "See details" },
+  ];
+  const stage = (s: Status) => STATUS_LABEL[s];
   return (
     <>
       <h2 className="dh">All three branches today</h2>
@@ -90,19 +120,44 @@ function Overview({ now }: { now: Date }) {
         {BRANCHES.map((b, i) => <button key={b.id} role="radio" aria-checked={focus === b.name} className={`s${i + 1}`} onClick={() => setFocus(b.name)}>{b.name}</button>)}
       </div>
       <div className="kpis">
-        <Kpi label="Group sales today" value={rupees(sum(todayAll))} note={`${lakh(sum(series.flat().map((d) => d.counter + d.whatsapp)))} in the last 14 days`} spark={series[0].map((_, i) => sum(series.map((s) => s[i].counter + s[i].whatsapp))).slice(-7)} tone="info" />
+        <Kpi label="Sales today" value={rupees(groupToday)} note={`All branches. ${pct(groupToday, groupYday) >= 0 ? "Up" : "Down"} ${Math.abs(pct(groupToday, groupYday))}% on yesterday`} spark={series[0].slice(-7).map((_, i) => groupDay(T - 6 + i))} tone="info" />
         <Kpi label="Orders waiting" value={String(waiting)} note="Across all branches" tone={waiting ? "warn" : "good"} href="#/dashboard/orders" />
-        <Kpi label="Cheaper brand chosen" value="42" note="Customers this week who used the generic finder" tone="good" />
-        <Kpi label="Need attention" value={String(late + sug)} note={`${late} late update, ${sug} stock moves to make`} tone={late + sug ? "warn" : "good"} href="#/dashboard/branches" />
+        <Kpi label="This month's goal" value={`${Math.round((month / monthGoal) * 100)}%`} note={`${lakh(month)} of ${lakh(monthGoal)}`} tone="s2" />
+        <Kpi label="Cheaper brand chosen" value="42" note="Customers this week, by the generic finder" tone="good" />
+        <Kpi label="Need attention" value={String(late + sug)} note={`${late} late update, ${sug} stock moves`} tone={late + sug ? "warn" : "good"} href="#/dashboard/branches" />
+      </div>
+      <div className="gbranches">
+        {BRANCHES.map((b, i) => {
+          const goal = Math.round(BRANCH_SIZE[b.id].base * 1.05); const wb = g.orders.filter((o) => o.branch === b.id && o.status === "new").length; const f = stockFreshness(g.updated[b.id], now);
+          return (
+            <section key={b.id} className="dcard gbranch" aria-labelledby={`gb-${b.id}`}>
+              <h3 id={`gb-${b.id}`}>{b.name}</h3>
+              <b className="big">{rupees(todayAll[i])}</b>
+              <Meter label="Today's goal" value={todayAll[i]} goal={goal} note={`Goal ${rupees(goal)}. ${pct(todayAll[i], sale(series[i][T - 1])) >= 0 ? "Up" : "Down"} ${Math.abs(pct(todayAll[i], sale(series[i][T - 1])))}% on yesterday.`} tone={SERIES[i]} />
+              <p>{wb} order{wb === 1 ? "" : "s"} waiting. Stock list: {f.text} <a href="#/dashboard/branches">Branch details</a></p>
+            </section>
+          );
+        })}
       </div>
       <div className="dgrid">
-        <section className="dcard s8" aria-labelledby="g-lines"><h3 id="g-lines">Sales by branch, last 14 days</h3><p>Pick a branch above to bring its line forward.</p>
-          <Lines labels={labels} focus={focus} lines={BRANCHES.map((b, i) => ({ name: b.name, tone: SERIES[i], points: series[i].map((d) => d.counter + d.whatsapp) }))} summary={`Daily sales for three branches over 14 days. Today: ${BRANCHES.map((b, i) => `${b.name} ${rupees(todayAll[i])}`).join(", ")}.`} /></section>
+        <section className="dcard s8" aria-labelledby="g-lines">
+          <div className="dcard-head"><div><h3 id="g-lines">Sales by branch, last {range} days</h3><p>Pick a branch above to bring its line forward.</p></div>
+            <Seg label="Days shown" value={range} onChange={setRange} options={[{ id: "7", label: "7 days" }, { id: "14", label: "14 days" }, { id: "30", label: "30 days" }]} /></div>
+          <Lines labels={labels} focus={focus} lines={BRANCHES.map((b, i) => ({ name: b.name, tone: SERIES[i], points: series[i].slice(-n).map(sale) }))} summary={`Daily sales for three branches over ${range} days. Today: ${BRANCHES.map((b, i) => `${b.name} ${rupees(todayAll[i])}`).join(", ")}.`} /></section>
+        <section className="dcard s4" aria-labelledby="g-ord"><h3 id="g-ord">Orders by stage</h3><p>Live from the Orders tab.</p>
+          <Donut centre={String(g.orders.length)} sub="orders" parts={[{ label: "New", value: byStatus("new"), tone: "warn" }, { label: "Packed", value: byStatus("packed"), tone: "s2" }, { label: "Out for delivery", value: byStatus("out"), tone: "mute" }, { label: "Delivered", value: byStatus("delivered"), tone: "good" }]} summary={`${g.orders.length} orders: ${byStatus("new")} new, ${byStatus("packed")} packed, ${byStatus("out")} out for delivery, ${byStatus("delivered")} delivered.`} /></section>
+        <section className="dcard s6" aria-labelledby="g-need"><h3 id="g-need">Needs you today</h3><p>The few things worth your time now, most urgent first.</p>
+          <ul className="todo">{needs.map((x) => <li key={x.title}><a className={`t-${x.tone}`} href={x.href}><span className="ic"><x.Icon size={18} aria-hidden /></span><span><b>{x.title}</b><small>{x.sub}</small></span><span className="go">{x.go}</span></a></li>)}</ul></section>
+        <section className="dcard s6" aria-labelledby="g-recent"><h3 id="g-recent">Latest orders</h3><p>The newest six, from any branch.</p>
+          <ul className="rlist">{g.orders.slice(0, 6).map((o) => <li key={o.id}><span><b>{o.name}</b><br /><small>{o.id}, {NAME[o.branch]}. {o.items}</small></span><span><span className="amt">{rupees(o.total)}</span><br /><span className="st">{stage(o.status)}</span></span></li>)}</ul>
+          <a className="dmore" href="#/dashboard/orders">See all orders</a></section>
+        <section className="dcard s4" aria-labelledby="g-hours"><h3 id="g-hours">When customers come</h3><p>Group bills by the hour on a typical day this week.</p>
+          <Columns rows={hours} summary={`Bills by the hour from 9 am to 9 pm. The busiest hour is ${hours.reduce((m, r) => (r.value > m.value ? r : m)).label}.`} /></section>
+        <section className="dcard s4" aria-labelledby="g-kind"><h3 id="g-kind">What sells</h3><p>Share of this week's group sales by kind of medicine.</p><HBars rows={kinds} unit="%" tone="s2" /></section>
         <section className="dcard s4" aria-labelledby="g-today"><h3 id="g-today">Today, branch by branch</h3><p>Rupees sold so far today.</p>
           {wide ? <div className="b3d"><Suspense fallback={null}><Bars3D values={[Math.round(todayAll[0] / 100), Math.round(todayAll[1] / 100), Math.round(todayAll[2] / 100)]} colors={[0x7ee0c3, 0x8fb4ff, 0xffc766]} /></Suspense></div> : null}
           <HBars rows={BRANCHES.map((b, i) => ({ label: b.name, value: todayAll[i] }))} tone="s1" /></section>
-        <section className="dcard s4" aria-labelledby="g-ord"><h3 id="g-ord">Orders by stage</h3><p>Live from the Orders tab.</p>
-          <Donut centre={String(g.orders.length)} sub="orders" parts={[{ label: "New", value: byStatus("new"), tone: "warn" }, { label: "Packed", value: byStatus("packed"), tone: "s2" }, { label: "Out for delivery", value: byStatus("out"), tone: "s3" }, { label: "Delivered", value: byStatus("delivered"), tone: "good" }]} summary={`${g.orders.length} orders: ${byStatus("new")} new, ${byStatus("packed")} packed, ${byStatus("out")} out for delivery, ${byStatus("delivered")} delivered.`} /></section>
+        <section className="dcard s4" aria-labelledby="g-top"><h3 id="g-top">Sold most this week</h3><p>Units by brand, all branches. Useful when you reorder.</p><HBars rows={sellers} tone="info" /></section>
         <section className="dcard s4" aria-labelledby="g-gen"><h3 id="g-gen">Cheaper brands in stock</h3><p>Rupees a customer can save on one pack by choosing another brand of the same medicine and strength. The choice is theirs and their doctor's.</p><HBars rows={saving} tone="good" /></section>
         <section className="dcard s4" aria-labelledby="g-fun"><h3 id="g-fun">How visitors use the site</h3><p>This week, all branches. Sample figures.</p><HBars rows={[{ label: "Visited the site", value: 4820 }, { label: "Searched a medicine", value: 2310 }, { label: "Added to a list", value: 1180 }, { label: "Sent on WhatsApp", value: 690 }]} tone="s2" /></section>
       </div>
@@ -173,8 +228,8 @@ function BranchesTab({ now }: { now: Date }) {
       </section>
       <section className="dcard" aria-labelledby="lv"><h3 id="lv">Stock on each shelf</h3><p>Packs on hand for the watched medicines. Amber means fewer than ten.</p>
         <div className="scroll" tabIndex={0} role="region" aria-label="Stock by branch">
-          <table><thead><tr><th scope="col">Medicine</th>{BRANCHES.map((b) => <th key={b.id} scope="col" className="num">{b.name}</th>)}</tr></thead>
-            <tbody>{WATCHED.map((i) => <tr key={i.id}><th scope="row">{i.brand}<span className="sub">{i.generic} {i.strength}</span></th>{BRANCHES.map((b) => { const q = g.stock[b.id][i.id]; return <td key={b.id} className={`num${q < 10 ? " low" : ""}`}>{q}</td>; })}</tr>)}</tbody></table>
+          <table className="stack c3"><thead><tr><th scope="col">Medicine</th>{BRANCHES.map((b) => <th key={b.id} scope="col" className="num">{b.name}</th>)}</tr></thead>
+            <tbody>{WATCHED.map((i) => <tr key={i.id}><th scope="row">{i.brand}<span className="sub">{i.generic} {i.strength}</span></th>{BRANCHES.map((b) => { const q = g.stock[b.id][i.id]; return <td key={b.id} data-l={b.name} className={`num${q < 10 ? " low" : ""}`}>{q}</td>; })}</tr>)}</tbody></table>
         </div>
       </section>
     </>
@@ -184,18 +239,29 @@ function BranchesTab({ now }: { now: Date }) {
 function OrdersTab() {
   const g = useGroup();
   const [branch, setBranch] = useState("all");
-  const list = g.orders.filter((o) => branch === "all" || o.branch === branch);
+  const [st, setSt] = useState<"all" | Status>("all");
+  const [q, setQ] = useState("");
+  const find = q.trim().toLowerCase();
+  const inBranch = g.orders.filter((o) => branch === "all" || o.branch === branch);
+  const n = (k: Status) => inBranch.filter((o) => o.status === k).length;
+  const [step] = useState(() => pageStep(8)); const [shown, setShown] = useState(step);
+  useEffect(() => setShown(step), [branch, st, q, step]);
+  const list = inBranch.filter((o) => (st === "all" || o.status === st) && (!find || `${o.id} ${o.name} ${o.area} ${o.items}`.toLowerCase().includes(find)));
   return (
     <>
-      <div className="adm-tools"><h2 className="dh">Orders across branches ({list.length})</h2>
+      <div className="adm-tools"><h2 className="dh">Orders across branches ({inBranch.length})</h2>
         <label className="field"><span className="sr">Branch</span><select value={branch} onChange={(e) => setBranch(e.target.value)}><option value="all">All branches</option>{BRANCHES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label className="field"><span className="sr">Search orders</span><input type="search" placeholder="Search name, area, medicine" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button className="btn small primary" onClick={() => newOrder()}><Sparkles size={16} aria-hidden />Add a made-up order</button></div>
+      <Seg wrap label="Show orders" value={st} onChange={setSt} options={[{ id: "all", label: `All (${inBranch.length})` }, ...(Object.keys(STATUS_LABEL) as Status[]).map((k) => ({ id: k, label: `${STATUS_LABEL[k]} (${n(k)})` }))]} />
       <div className="scroll" tabIndex={0} role="region" aria-label="Orders">
-        <table><thead><tr><th scope="col">Order</th><th scope="col">Branch</th><th scope="col">Customer</th><th scope="col">Medicines</th><th scope="col" className="num">Total</th><th scope="col">Stage</th><th scope="col"><span className="sr">Message</span></th></tr></thead>
-          <tbody>{list.map((o) => <tr key={o.id}><th scope="row">{o.id}</th><td>{NAME[o.branch]}</td><td>{o.name}<span className="sub">{o.area}</span></td><td>{o.items}</td><td className="num">{rupees(o.total)}</td>
-            <td><select aria-label={`Stage of order ${o.id}`} value={o.status} onChange={(e) => change((d) => ({ ...d, orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: e.target.value as Status } : x)) }))}>{(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></td>
-            <td><a className="btn small" href={whatsappUrl("9876500011", `Hello ${o.name}, this is Arogya Medico about your order ${o.id}.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden />WhatsApp</a></td></tr>)}</tbody></table>
+        <table className="stack"><thead><tr><th scope="col">Order</th><th scope="col">Branch</th><th scope="col">Customer</th><th scope="col">Medicines</th><th scope="col" className="num">Total</th><th scope="col">Stage</th><th scope="col"><span className="sr">Message</span></th></tr></thead>
+          <tbody>{list.slice(0, shown).map((o) => <tr key={o.id}><th scope="row">{o.id}</th><td data-l="Branch">{NAME[o.branch]}</td><td data-l="Customer">{o.name}<span className="sub">{o.area}</span></td><td data-l="Medicines" className="full">{o.items}</td><td className="num" data-l="Total">{rupees(o.total)}</td>
+            <td data-l="Stage"><select aria-label={`Stage of order ${o.id}`} value={o.status} onChange={(e) => change((d) => ({ ...d, orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: e.target.value as Status } : x)) }))}>{(Object.keys(STATUS_LABEL) as Status[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}</select></td>
+            <td className="full"><a className="btn small" href={whatsappUrl("9876500011", `Hello ${o.name}, this is Arogya Medico about your order ${o.id}.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden />WhatsApp<span className="sr"> {o.name}</span></a></td></tr>)}</tbody></table>
+        {list.length === 0 && <p className="empty">No order matches. Clear the search or pick another filter.</p>}
       </div>
+      <ShowMore shown={shown} total={list.length} step={step} onMore={() => setShown((n) => n + step)} />
     </>
   );
 }
@@ -217,8 +283,8 @@ function ReportsTab({ now }: { now: Date }) {
       <p className="note">Six months of sales for each branch, made up for this sample. The download opens in Excel or Google Sheets.</p>
       <section className="dcard"><Lines labels={months.labels} lines={BRANCHES.map((b, i) => ({ name: b.name, tone: SERIES[i], points: months.rows[i] }))} summary={`Monthly sales for three branches over six months. Last month: ${BRANCHES.map((b, i) => `${b.name} ${lakh(months.rows[i][5])}`).join(", ")}.`} /></section>
       <div className="scroll" tabIndex={0} role="region" aria-label="Monthly sales table">
-        <table><thead><tr><th scope="col">Month</th>{BRANCHES.map((b) => <th key={b.id} scope="col" className="num">{b.name}</th>)}<th scope="col" className="num">Group</th></tr></thead>
-          <tbody>{months.labels.map((m, i) => <tr key={m}><th scope="row">{m}</th>{months.rows.map((r, j) => <td key={j} className="num">{rupees(r[i])}</td>)}<td className="num"><b>{rupees(sum(months.rows.map((r) => r[i])))}</b></td></tr>)}</tbody></table>
+        <table className="stack c3"><thead><tr><th scope="col">Month</th>{BRANCHES.map((b) => <th key={b.id} scope="col" className="num">{b.name}</th>)}<th scope="col" className="num">Group</th></tr></thead>
+          <tbody>{months.labels.map((m, i) => <tr key={m}><th scope="row">{m}</th>{months.rows.map((r, j) => <td key={j} data-l={BRANCHES[j].name} className="num">{rupees(r[i])}</td>)}<td className="num full" data-l="Group"><b>{rupees(sum(months.rows.map((r) => r[i])))}</b></td></tr>)}</tbody></table>
       </div>
     </>
   );
