@@ -14,7 +14,7 @@
  * libraries and images used here keep their own licenses.
  */
 
-import { ArrowUpDown, BadgeCheck, Menu, MessageCircle, MapPin, Phone, Search, X } from "lucide-react";
+import { ArrowUpDown, BadgeCheck, House, MessageCircle, MapPin, Phone, Pill, Search, ShoppingBasket } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BRANCHES, CATEGORIES, CHOOSER_URL, COMPLIANCE, RULES, SHOP, STOCK } from "../shared/data.js";
 import { alternatives, groupHours, lastMonday, longDate, openStatus, prices, rupees, searchStock, STOCK_LABEL, whatsappUrl } from "../shared/logic.js";
@@ -23,7 +23,8 @@ import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import { cartStore, type Line } from "./cart";
-import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useHeaderHide, useSheet } from "../shared/phone";
+import { ContactTiles, FootLicence, hideClass, Plates, use3DEverywhere, useHeaderHide } from "../shared/phone";
+import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
@@ -54,16 +55,15 @@ export default function App() {
   const route = useRoute();
   const page = route.split("/")[0];
   const now = useNow();
-  const [menu, setMenu] = useState(false);
-  const head = useHeaderHide(menu);
-  useSheet(menu, () => setMenu(false));
+  const head = useHeaderHide(false);
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   useEffect(() => cartStore.set(cart), [cart]);
-  useEffect(() => { setMenu(false); scrollTo(0, 0); }, [route]);
+  useEffect(() => { scrollTo(0, 0); }, [route]);
   const updated = longDate(lastMonday(now));
   const add = (id: number) => setCart((c) => (c.some((l) => l.id === id) ? c.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { id, qty: 1 }]));
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const count = cart.reduce((n, l) => n + l.qty, 0);
+  const groupLink = <a className="admin-link" href="#/dashboard" onPointerEnter={() => void loadDashboard()} onFocus={() => void loadDashboard()} onTouchStart={() => void loadDashboard()}>Group dashboard</a>;
   useWarm(loadLater);
   useCurtain(CHOOSER_URL);
   if (page === "dashboard") return <PageFlow k="dashboard"><Dashboard /></PageFlow>;
@@ -75,11 +75,9 @@ export default function App() {
       <header className={`head${hideClass(head)}`} onFocusCapture={head.show}>
         <div className="wrap head-in">
           <a className="brand" href="#/"><span className="mark" aria-hidden /> {SHOP.name}</a>
-          <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
-          <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
+          <nav id="nav" aria-label="Pages">
             <NavLinks nav={NAV.premium} pages={SITEMAP.premium} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
-            <a className="admin-link" href="#/dashboard" onPointerEnter={() => void loadDashboard()} onFocus={() => void loadDashboard()} onTouchStart={() => void loadDashboard()}>Group dashboard</a>
-            <ContactTiles className="kit-sheet-tiles" />
+            {groupLink}
           </nav>
         </div>
       </header>
@@ -112,7 +110,7 @@ export default function App() {
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
         </PageFlow>
       </main>
-      <QuickBar count={count} orderHref="#/order" hide={menu} />
+      <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "prices", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.premium} nav={NAV.premium} extra={groupLink} />
       <footer className="foot">
         <div className="wrap">
           <ContactTiles className="kit-foot-tiles" />
