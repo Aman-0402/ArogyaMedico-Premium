@@ -23,7 +23,8 @@ import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import { cartStore, type Line } from "./cart";
-import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useEngaged, useHeaderHide, useSheet } from "../shared/phone";
+import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useHeaderHide, useSheet } from "../shared/phone";
+import { PageFlow, useWarm } from "../shared/pageflow";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
@@ -47,8 +48,6 @@ const Refill = lazy(() => loadLater().then((m) => ({ default: m.Refill })));
 const Returns = lazy(() => loadLater().then((m) => ({ default: m.Returns })));
 const Services = lazy(() => loadLater().then((m) => ({ default: m.Services })));
 const Tips = lazy(() => loadLater().then((m) => ({ default: m.Tips })));
-/** Holds the space of a page that is still loading, so the footer does not jump. */
-const Wait = () => <section className="wrap pad route-wait" aria-busy="true"><p className="note" role="status">Loading</p></section>;
 type Item = (typeof STOCK)[number];
 
 export default function App() {
@@ -65,13 +64,8 @@ export default function App() {
   const add = (id: number) => setCart((c) => (c.some((l) => l.id === id) ? c.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { id, qty: 1 }]));
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const count = cart.reduce((n, l) => n + l.qty, 0);
-  const engaged = useEngaged();
-  useEffect(() => {
-    if (!engaged) return;
-    const id = setTimeout(() => { void loadLater(); }, 300);
-    return () => clearTimeout(id);
-  }, [engaged]);
-  if (page === "dashboard") return <Suspense fallback={<Wait />}><Dashboard /></Suspense>;
+  useWarm(loadLater);
+  if (page === "dashboard") return <PageFlow k="dashboard"><Dashboard /></PageFlow>;
   return (
     <>
       <a className="skip" href="#main">Skip to the main part</a>
@@ -89,7 +83,7 @@ export default function App() {
         </div>
       </header>
       <main id="main">
-        <Suspense fallback={<Wait />}>
+        <PageFlow k={route}>
         {route === "" && <Home now={now} updated={updated} />}
         {route === "prices" && <Prices updated={updated} add={add} />}
         {route === "generic" && <Generic />}
@@ -115,7 +109,7 @@ export default function App() {
         {route === "track" && <Track />}
         {route === "plan" && <PlanGuide id="premium" accent="#7ee0c3" onAccent="#0a1424" />}
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
-        </Suspense>
+        </PageFlow>
       </main>
       <QuickBar count={count} orderHref="#/order" hide={menu} />
       <footer className="foot">
