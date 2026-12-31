@@ -110,7 +110,7 @@ export default function App() {
         {route === "returns" && <Returns />}
         {route === "account" && <MyAccount cart={cart} />}
         {route === "track" && <Track />}
-        {route === "plan" && <PlanGuide id="premium" accent="#7ee0c3" onAccent="#0a1424" />}
+        {route === "plan" && <PlanGuide id="premium" accent="#5b2a86" />}
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
         </PageFlow>
       </main>
