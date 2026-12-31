@@ -93,8 +93,13 @@ td.low { color: var(--amber); font-weight: 700; } .gdash .dcard { margin-bottom:
 .avatar-ph { border: 2px solid #ffcf4d; }
 
 /* Phone pass: the header slides away on a phone while the section bar stays; a foot with the licences in plates, whole-box branch cards, 3D that fits the hero. */
-.caps-box { position: relative; width: min(18rem, 50%); aspect-ratio: 320 / 220; flex: none; } .caps-box .caps { width: 100%; height: 100%; } .caps-box .p3d { position: absolute; inset: 0; left: 0; pointer-events: none; }
-@media (max-width: 58rem) { .caps-box { width: min(100%, 22rem); aspect-ratio: 4 / 3; } }
+/* The capsule game on the Home hero (Pills3D): the stage holds the canvas, the bar holds the count and the button. The canvas ignores the pointer, the hero listens for taps. */
+.p3d-stage { position: absolute; inset: 0; }
+.p3d-game { position: absolute; z-index: 2; right: 1.25rem; bottom: 1rem; max-width: calc(100% - 2.5rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.9rem; padding: 0.3rem 0.3rem 0.3rem 0.9rem; border-radius: 0.6rem; background: #2c1546; box-shadow: 0 0 0 1px #ffffff26; pointer-events: auto; color: #e6d9f4; font-size: 0.95rem; } .p3d-game p { margin: 0; } .p3d-game .btn { min-height: 2.75rem; padding-inline: 1rem; } .p3d-game .short { display: none; }
+.hero.can-open { cursor: pointer; }
+.caps-box .p3d-game { right: 0.5rem; bottom: 0.5rem; max-width: calc(100% - 1rem); } .caps-box .p3d-game .long { display: none; } .caps-box .p3d-game .short { display: inline; }
+.caps-box { position: relative; width: min(24rem, 44%); aspect-ratio: 1 / 1; flex: none; } .caps-box .caps { width: 100%; height: 100%; } .caps-box .p3d { position: absolute; inset: 0; left: 0; pointer-events: none; }
+@media (max-width: 58rem) { .caps-box { width: min(100%, 22rem); aspect-ratio: 1 / 1; } }
 @media (max-width: 40rem) { .caps-box .caps { width: 100%; } }
 .bcards li.kit-card a.stretch { color: var(--ink); font-weight: 700; } .bcards li.kit-card:hover { border-color: var(--mint); }
 .bcards li.kit-card:focus-within { outline-offset: 2px; }
