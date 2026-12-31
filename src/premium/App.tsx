@@ -24,7 +24,6 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import { cartStore, type Line } from "./cart";
 import { ContactTiles, FootLicence, hideClass, Plates, use3DEverywhere, useHeaderHide } from "../shared/phone";
-import { GuideBar } from "../shared/guidebar";
 import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
@@ -33,6 +32,9 @@ const Pills3D = lazy(() => import("./Pills3D"));
 
 // Pages other than Home load when they are opened, and in the background after the first touch, so the first screen carries only what it needs.
 const loadLater = () => import("./later");
+// Only the plan page uses it, so it is its own small chunk, fetched after the first touch.
+const loadGuide = () => import("../shared/guidebar");
+const GuideBar = lazy(() => loadGuide().then((m) => ({ default: m.GuideBar })));
 const loadDashboard = () => import("./Dashboard");
 const Dashboard = lazy(loadDashboard);
 const Order = lazy(() => loadLater().then((m) => ({ default: m.Order })));
@@ -66,6 +68,7 @@ export default function App() {
   const count = cart.reduce((n, l) => n + l.qty, 0);
   const groupLink = <a className="admin-link" href="#/dashboard" onPointerEnter={() => void loadDashboard()} onFocus={() => void loadDashboard()} onTouchStart={() => void loadDashboard()}>Group dashboard</a>;
   useWarm(loadLater);
+  useWarm(loadGuide);
   useCurtain(CHOOSER_URL);
   if (page === "dashboard") return <PageFlow k="dashboard"><Dashboard /></PageFlow>;
   return (
@@ -111,7 +114,7 @@ export default function App() {
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
         </PageFlow>
       </main>
-      {route === "plan" ? <GuideBar id="premium" /> : (
+      {route === "plan" ? <Suspense fallback={null}><GuideBar id="premium" /></Suspense> : (
         <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "prices", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.premium} nav={NAV.premium} extra={groupLink} />
       )}
       <footer className="foot">
