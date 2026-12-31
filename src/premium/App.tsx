@@ -25,6 +25,7 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import Dashboard from "./Dashboard";
 import { cartStore, MyAccount, Order, Track, type Line } from "./shop";
+import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useHeaderHide, useSheet } from "../shared/phone";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
@@ -35,6 +36,8 @@ export default function App() {
   const page = route.split("/")[0];
   const now = useNow();
   const [menu, setMenu] = useState(false);
+  const head = useHeaderHide(menu);
+  useSheet(menu, () => setMenu(false));
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   useEffect(() => cartStore.set(cart), [cart]);
   useEffect(() => { setMenu(false); scrollTo(0, 0); }, [route]);
@@ -48,13 +51,14 @@ export default function App() {
       <a className="skip" href="#main">Skip to the main part</a>
       <Splash id="premium" name={SHOP.name} tag={SHOP.tagline} />
       <Ribbon id="premium" />
-      <header className="head">
+      <header className={`head${hideClass(head)}`} onFocusCapture={head.show}>
         <div className="wrap head-in">
           <a className="brand" href="#/"><span className="mark" aria-hidden /> {SHOP.name}</a>
           <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
           <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
             <NavLinks nav={NAV.premium} pages={SITEMAP.premium} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
             <a className="admin-link" href="#/dashboard">Group dashboard</a>
+            <ContactTiles className="kit-sheet-tiles" />
           </nav>
         </div>
       </header>
@@ -85,10 +89,19 @@ export default function App() {
         {route === "plan" && <PlanGuide id="premium" accent="#7ee0c3" onAccent="#0a1424" />}
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
       </main>
+      <QuickBar count={count} orderHref="#/order" hide={menu} />
       <footer className="foot">
         <div className="wrap">
-          <SiteMap nav={NAV.premium} pages={SITEMAP.premium} />
-          <p><b>{SHOP.name}</b>, three branches in Lucknow. Every branch has its own drug licence and registered pharmacist, listed on <a href="#/rules">Licences and rules</a>. Stock list updated {updated}.</p>
+          <ContactTiles className="kit-foot-tiles" />
+          <div className="foot-top">
+            <SiteMap nav={NAV.premium} pages={SITEMAP.premium} />
+            <div className="foot-visit">
+              <h2>Branches</h2>
+              <ul>{BRANCHES.map((b) => <li key={b.id}><b>{b.name}</b><span>{b.address}</span><a href={`tel:+91${b.phone}`}>{b.phone}</a><span>{b.hours}</span></li>)}</ul>
+            </div>
+          </div>
+          <FootLicence updated={updated} href="#/rules" branches={BRANCHES.map((b) => ({ name: b.name, licence: LEGAL[b.id].licence.split(" and "), pharmacist: LEGAL[b.id].pharmacist, number: LEGAL[b.id].number }))} />
+          <p><b>{SHOP.name}</b>, three branches in Lucknow. Every branch has its own drug licence and registered pharmacist, listed on <a href="#/rules">Licences and rules</a>.</p>
           <p>This is a sample website. The shops, people, numbers and prices are made up, and the photos are stock images. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
         </div>
       </footer>
@@ -107,25 +120,26 @@ function Capsules() {
 }
 
 function Home({ now, updated }: { now: Date; updated: string }) {
-  const on3d = use3D();
+  const wide = use3D();
+  const on3d = use3DEverywhere();
   return (
     <>
       <section className="hero">
-        {on3d && <Suspense fallback={null}><Pills3D /></Suspense>}
+        {wide && <Suspense fallback={null}><Pills3D /></Suspense>}
         <div className="wrap hero-in">
           <div className="hero-text">
             <h1>Three branches. One pharmacist-checked shelf.</h1>
             <p className="lead">See what we pay, what you pay and the printed price for every medicine. Find the same medicine in another brand. Order on WhatsApp from the branch nearest you.</p>
             <p className="row"><a className="btn primary" href="#/prices">Open the price list</a><a className="btn" href="#/generic">Find a cheaper brand</a></p>
           </div>
-          {!on3d && <Capsules />}
+          {!wide && <div className="caps-box">{on3d ? <Suspense fallback={<Capsules />}><Pills3D /></Suspense> : <Capsules />}</div>}
         </div>
       </section>
       <section className="wrap pad">
         <h2>Our three branches</h2>
         <ul className="bcards">
           {BRANCHES.map((b) => { const st = openStatus(HOURS[b.id], now); return (
-            <li key={b.id}><Photo name={`branch-${b.id}`} alt={`The ${b.name} branch, a stock photo of a pharmacy`} w={900} h={600} className="bphoto" /><h3>{b.name}</h3><p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p><p>{b.note}</p><a href="#/branches">Address and contact</a></li>
+            <li key={b.id} className="kit-card"><Photo name={`branch-${b.id}`} alt={`The ${b.name} branch, a stock photo of a pharmacy`} w={900} h={600} className="bphoto" /><h3>{b.name}</h3><p className={`chip ${st.open ? "ok" : ""}`}>{st.text}</p><p>{b.note}</p><a className="stretch" href="#/branches">Address and contact</a></li>
           ); })}
         </ul>
       </section>
@@ -242,11 +256,11 @@ function Rules({ updated }: { updated: string }) {
           <li key={b.id}>
             <h2>{b.name}</h2>
             <dl className="facts">
-              <div><dt>Licence</dt><dd>{LEGAL[b.id].licence}</dd></div>
+              <div><dt>Licence</dt><dd><Plates numbers={LEGAL[b.id].licence.split(" and ")} /></dd></div>
               <div><dt>Licence holder</dt><dd>{COMPLIANCE.licence.holder}</dd></div>
               <div><dt>Premises</dt><dd>{b.address}</dd></div>
               <div><dt>Pharmacist</dt><dd>{LEGAL[b.id].pharmacist}</dd></div>
-              <div><dt>Registration</dt><dd>{COMPLIANCE.pharmacist.council}, no. {LEGAL[b.id].number}</dd></div>
+              <div><dt>Registration</dt><dd>{COMPLIANCE.pharmacist.council}<Plates numbers={[LEGAL[b.id].number]} /></dd></div>
             </dl>
             <div className="pharm"><Avatar size={64} bg="#1a2b47" coat="#f4f7fb" line="#0a1424" /><span><BadgeCheck size={16} aria-hidden /> Registered pharmacist present whenever medicines are sold</span></div>
           </li>

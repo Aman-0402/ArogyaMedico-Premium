@@ -17,15 +17,17 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { lightRenderer } from "../shared/phone";
 
-/** Floating capsules and tablets. Drawn only on wide screens with a mouse and WebGL (see use3D in App). */
+/** Floating capsules and tablets. Wide screens get it at once; phones get a lighter version with fewer pieces after the first touch or scroll. */
 export default function Pills3D() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current!;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const light = lightRenderer();
+    try { renderer = new THREE.WebGLRenderer({ antialias: !light || devicePixelRatio < 2, alpha: true, powerPreference: light ? "low-power" : "high-performance" }); } catch { return; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     el.appendChild(renderer.domElement);
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -61,7 +63,7 @@ export default function Pills3D() {
     const things: { o: THREE.Object3D; base: THREE.Vector3; spin: THREE.Vector3; ph: number }[] = [];
     const mats: [THREE.Material, THREE.Material][] = [[coral, white], [navy, mint], [coral, coral], [white, mint], [navy, white]];
     const rnd = (n: number) => { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); };
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < (light ? 12 : 20); i++) {
       const isTab = i % 4 === 3;
       let o: THREE.Object3D;
       if (isTab) { const t = new THREE.Mesh(tabGeo, i % 8 === 3 ? white : mint); const s = new THREE.Mesh(score, navy); s.position.y = 0.14; t.add(s); o = t; }

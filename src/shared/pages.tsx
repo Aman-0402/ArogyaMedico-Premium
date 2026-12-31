@@ -21,6 +21,7 @@ import { ABOUT, CLUB, CORNERS, FAQ, PRIVACY, RETURNS, RX_CHECKS, RX_NOT, RX_STEP
 import { COMPLIANCE, RULES, SHOP, STOCK } from "./data.js";
 import { groupHours, istParts, longDate, refillPlan, rupees, STOCK_LABEL, validPhone, whatsappUrl } from "./logic.js";
 import { Avatar } from "./ui";
+import { Plates } from "./phone";
 
 type Item = (typeof STOCK)[number];
 const wa = (text: string) => whatsappUrl(SHOP.phone, text);
@@ -198,7 +199,7 @@ export function About({ group = false }: { group?: boolean }) {
         <div className="sp-card">{story.map((s) => <p key={s}>{s}</p>)}</div>
         <div className="sp-card">
           <h2>Our pharmacist</h2>
-          <div className="pharm"><Avatar size={92} bg="#dcefe2" /><div><p className="who">{pharmacist.name}, {pharmacist.degree}</p><p>{pharmacist.council}</p><p>Registration number <b>{pharmacist.number}</b></p></div></div>
+          <div className="pharm"><Avatar size={92} bg="#dcefe2" /><div><p className="who">{pharmacist.name}, {pharmacist.degree}</p><p>{pharmacist.council}</p><p>Registration number</p><Plates numbers={[pharmacist.number]} /></div></div>
           <p>{pharmacist.note}</p>
         </div>
       </div>
@@ -219,12 +220,12 @@ export function Rules({ updated }: { updated: string }) {
       <div className="sp-two">
         <div className="sp-card"><h2>Licence</h2>
           <dl className="facts">
-            <div><dt>Licence</dt><dd>{licence.forms}</dd></div><div><dt>Numbers</dt><dd>{licence.numbers.join(" and ")}</dd></div>
+            <div><dt>Licence</dt><dd>{licence.forms}</dd></div><div><dt>Numbers</dt><dd><Plates numbers={licence.numbers} /></dd></div>
             <div><dt>Holder</dt><dd>{licence.holder}</dd></div><div><dt>Premises</dt><dd>{licence.holderAddress}</dd></div>
             <div><dt>Retention</dt><dd>{licence.retention}</dd></div><div><dt>Stock list</dt><dd>Updated {longDate(updated)}, every week</dd></div>
           </dl><p className="fine">{COMPLIANCE.sample}</p></div>
         <div className="sp-card"><h2>Pharmacist</h2>
-          <div className="pharm"><Avatar size={92} bg="#dcefe2" /><div><p className="who">{pharmacist.name}, {pharmacist.degree}</p><p>{pharmacist.council}</p><p>Registration number <b>{pharmacist.number}</b></p></div></div>
+          <div className="pharm"><Avatar size={92} bg="#dcefe2" /><div><p className="who">{pharmacist.name}, {pharmacist.degree}</p><p>{pharmacist.council}</p><p>Registration number</p><Plates numbers={[pharmacist.number]} /></div></div>
           <p>{pharmacist.note}</p></div>
       </div>
       <h2 className="gap">Rules we follow</h2>
