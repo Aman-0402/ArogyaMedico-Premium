@@ -103,6 +103,7 @@ export default function App() {
           <FootLicence updated={updated} href="#/rules" branches={BRANCHES.map((b) => ({ name: b.name, licence: LEGAL[b.id].licence.split(" and "), pharmacist: LEGAL[b.id].pharmacist, number: LEGAL[b.id].number }))} />
           <p><b>{SHOP.name}</b>, three branches in Lucknow. Every branch has its own drug licence and registered pharmacist, listed on <a href="#/rules">Licences and rules</a>.</p>
           <p>This is a sample website. The shops, people, numbers and prices are made up, and the photos are stock images. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
+          <p>On a real site you buy your own domain, in your own name and with your own ID, for the years you choose. The domain, its renewals and any legal matter about it are yours, not ours.</p>
         </div>
       </footer>
     </>
