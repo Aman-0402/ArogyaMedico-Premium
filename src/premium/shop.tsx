@@ -19,11 +19,10 @@ import { Minus, PackageCheck, Plus, ShieldCheck, Truck, CheckCircle2, ClipboardC
 import { useState } from "react";
 import { STOCK, SHOP } from "../shared/data.js";
 import { longDate, orderMessage, rupees, validPhone, whatsappUrl } from "../shared/logic.js";
+import type { Line } from "./cart";
 import { store } from "../shared/ui";
 
 type Item = (typeof STOCK)[number];
-export type Line = { id: number; qty: number };
-export const cartStore = store<Line[]>("arogya-premium-cart", []);
 
 export function Order({ cart, change, clear }: { cart: Line[]; change: (id: number, d: number) => void; clear: () => void }) {
   const [name, setName] = useState(""); const [area, setArea] = useState(""); const [note, setNote] = useState("");

@@ -19,16 +19,36 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BRANCHES, CATEGORIES, CHOOSER_URL, COMPLIANCE, RULES, SHOP, STOCK } from "../shared/data.js";
 import { alternatives, groupHours, lastMonday, longDate, openStatus, prices, rupees, searchStock, STOCK_LABEL, whatsappUrl } from "../shared/logic.js";
 import { NavLinks, SiteMap } from "../shared/Nav";
-import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
-import Dashboard from "./Dashboard";
-import { cartStore, MyAccount, Order, Track, type Line } from "./shop";
-import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useHeaderHide, useSheet } from "../shared/phone";
+import { cartStore, type Line } from "./cart";
+import { ContactTiles, FootLicence, hideClass, Plates, QuickBar, use3DEverywhere, useEngaged, useHeaderHide, useSheet } from "../shared/phone";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
 
 const Pills3D = lazy(() => import("./Pills3D"));
+
+// Pages other than Home load when they are opened, and in the background after the first touch, so the first screen carries only what it needs.
+const loadLater = () => import("./later");
+const loadDashboard = () => import("./Dashboard");
+const Dashboard = lazy(loadDashboard);
+const Order = lazy(() => loadLater().then((m) => ({ default: m.Order })));
+const MyAccount = lazy(() => loadLater().then((m) => ({ default: m.MyAccount })));
+const Track = lazy(() => loadLater().then((m) => ({ default: m.Track })));
+const About = lazy(() => loadLater().then((m) => ({ default: m.About })));
+const Club = lazy(() => loadLater().then((m) => ({ default: m.Club })));
+const Contact = lazy(() => loadLater().then((m) => ({ default: m.Contact })));
+const Corner = lazy(() => loadLater().then((m) => ({ default: m.Corner })));
+const Delivery = lazy(() => loadLater().then((m) => ({ default: m.Delivery })));
+const Faq = lazy(() => loadLater().then((m) => ({ default: m.Faq })));
+const Prescription = lazy(() => loadLater().then((m) => ({ default: m.Prescription })));
+const Privacy = lazy(() => loadLater().then((m) => ({ default: m.Privacy })));
+const Refill = lazy(() => loadLater().then((m) => ({ default: m.Refill })));
+const Returns = lazy(() => loadLater().then((m) => ({ default: m.Returns })));
+const Services = lazy(() => loadLater().then((m) => ({ default: m.Services })));
+const Tips = lazy(() => loadLater().then((m) => ({ default: m.Tips })));
+/** Holds the space of a page that is still loading, so the footer does not jump. */
+const Wait = () => <section className="wrap pad route-wait" aria-busy="true"><p className="note" role="status">Loading</p></section>;
 type Item = (typeof STOCK)[number];
 
 export default function App() {
@@ -45,7 +65,13 @@ export default function App() {
   const add = (id: number) => setCart((c) => (c.some((l) => l.id === id) ? c.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { id, qty: 1 }]));
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const count = cart.reduce((n, l) => n + l.qty, 0);
-  if (page === "dashboard") return <Dashboard />;
+  const engaged = useEngaged();
+  useEffect(() => {
+    if (!engaged) return;
+    const id = setTimeout(() => { void loadLater(); }, 300);
+    return () => clearTimeout(id);
+  }, [engaged]);
+  if (page === "dashboard") return <Suspense fallback={<Wait />}><Dashboard /></Suspense>;
   return (
     <>
       <a className="skip" href="#main">Skip to the main part</a>
@@ -57,12 +83,13 @@ export default function App() {
           <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
           <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
             <NavLinks nav={NAV.premium} pages={SITEMAP.premium} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
-            <a className="admin-link" href="#/dashboard">Group dashboard</a>
+            <a className="admin-link" href="#/dashboard" onPointerEnter={() => void loadDashboard()} onFocus={() => void loadDashboard()} onTouchStart={() => void loadDashboard()}>Group dashboard</a>
             <ContactTiles className="kit-sheet-tiles" />
           </nav>
         </div>
       </header>
       <main id="main">
+        <Suspense fallback={<Wait />}>
         {route === "" && <Home now={now} updated={updated} />}
         {route === "prices" && <Prices updated={updated} add={add} />}
         {route === "generic" && <Generic />}
@@ -88,6 +115,7 @@ export default function App() {
         {route === "track" && <Track />}
         {route === "plan" && <PlanGuide id="premium" accent="#7ee0c3" onAccent="#0a1424" />}
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
+        </Suspense>
       </main>
       <QuickBar count={count} orderHref="#/order" hide={menu} />
       <footer className="foot">
