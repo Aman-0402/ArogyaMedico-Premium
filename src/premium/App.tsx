@@ -24,6 +24,7 @@ import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { HOURS, LEGAL } from "./branches";
 import { cartStore, type Line } from "./cart";
 import { ContactTiles, FootLicence, hideClass, Plates, use3DEverywhere, useHeaderHide } from "../shared/phone";
+import { GuideBar } from "../shared/guidebar";
 import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Avatar, Photo, QrCode, Splash, use3D, useNow, useRoute } from "../shared/ui";
@@ -110,7 +111,9 @@ export default function App() {
         {!SITEMAP.premium.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
         </PageFlow>
       </main>
-      <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "prices", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.premium} nav={NAV.premium} extra={groupLink} />
+      {route === "plan" ? <GuideBar id="premium" /> : (
+        <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "prices", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.premium} nav={NAV.premium} extra={groupLink} />
+      )}
       <footer className="foot">
         <div className="wrap">
           <ContactTiles className="kit-foot-tiles" />
